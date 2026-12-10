@@ -77,6 +77,9 @@ then install the new `ShredderGuard.apk`, paste the Guard code again and turn th
 - Chrome stays allowed (Word Shredder runs in it), so websites like YouTube in Chrome still open. Block that with Google Family Link if needed.
 - A wipe from the phone's recovery menu (hardware buttons) can't be blocked by any app. After it, the phone asks for his Google account password, and Dad's desk shows Guard as silent.
 
+## New in 2.6.1
+- Fix: after updating to 2.6 the Guard icon could stay hidden (Xiaomi does not restart Guard after an update). The icon is now always there after installing or updating, until you switch on "Hide Shredder Guard".
+
 ## New in 2.6 · 🌙 Sleep time
 - Dad's desk → 📱 Phone → **🌙 Sleep time** (e.g. 23:10 – 06:10) → Save. **The whole phone sleeps** (on by default): every app is paused, only calls and the alarm clock work.
 - When sleep time starts, **goodnight.mp4** plays once full screen, closes by itself, and the phone sleeps. When it ends, **Goodmorning.mp4** plays once the first time he switches the screen on. If the screen is off at 23:10, the good-night video plays when he next switches it on.
@@ -88,7 +91,6 @@ then install the new `ShredderGuard.apk`, paste the Guard code again and turn th
 - **Open it while hidden**: in the Phone app dial **\*#\*#48273#\*#\*** (G-U-A-R-D). Guard's menu still asks for your PIN. If the dialer on his phone ignores the code, switch the setting off in Dad's desk and the icon comes back within ~2 min.
 - **Its notification** is now "minimum" priority: no icon in the status bar, folded at the bottom of the notification list (Android always keeps one for a running guard; it can't be removed completely).
 - **Can't be deleted** (already since 2.0, with phone control ON): Guard and the installed Word Shredder app can't be uninstalled, force-stopped, disabled or have their data cleared. "Release phone control" in Guard's PIN menu undoes it and brings the icon back.
-- New phone / first install only: the icon is off until Guard has run once. Open it with the code above (or from the PC: `adb shell am start -n com.wordshredder.guard/.MainActivity`).
 
 ## New in 2.4
 - **💬 Messages from Mom and Dad** pop up full screen over any app: their GIF / MP4 from the Studio animation set, the title and their text, OK after 3 seconds. They arrive within about 2 minutes.

@@ -32,12 +32,12 @@
             android:exported="true"
             android:screenOrientation="portrait" />
 
-        <!-- The home-screen icon. Off in the APK on purpose (Android then shows no "App info" stand-in icon when it is hidden);
-             Guard switches it on itself unless Dad hides it (Dad's desk → 📱 Phone → Protections → Hide Shredder Guard). -->
+        <!-- The home-screen icon: always there after installing or updating. Guard hides it only when Dad switches on
+             Dad's desk → 📱 Phone → Protections → Hide Shredder Guard (2.6.1: a new name, so the icon left off by 2.6 comes back). -->
         <activity-alias
-            android:name=".Launcher"
+            android:name=".Open"
             android:targetActivity=".MainActivity"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

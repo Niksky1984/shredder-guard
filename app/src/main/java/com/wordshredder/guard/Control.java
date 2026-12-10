@@ -242,7 +242,7 @@ final class Control {
     static void showIcon(Context c, boolean show) {
         try {
             PackageManager pm = c.getPackageManager();
-            ComponentName cn = new ComponentName(c.getPackageName(), c.getPackageName() + ".Launcher");
+            ComponentName cn = new ComponentName(c.getPackageName(), c.getPackageName() + ".Open");
             int want = show ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
             if (pm.getComponentEnabledSetting(cn) != want) pm.setComponentEnabledSetting(cn, want, PackageManager.DONT_KILL_APP);
         } catch (Exception ignored) {
