@@ -120,7 +120,11 @@ public class MainActivity extends Activity {
         text(p.getString("statusText", "Starting…"), 17, 0xFFFFD166);
         text(at > 0 ? "Last check: " + DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(at)) : "Not checked yet", 13, 0xFF8FA3C0);
 
-        text("Make it work (do all 4 once):", 16, Color.WHITE);
+        boolean owner = Control.isOwner(this);
+        String lw = p.getString("lockWhy", "");
+        text(owner ? "📱 Phone control: ON" + (lw.isEmpty() ? " · apps free now" : " · 🔒 " + lw) : "📱 Phone control: not set up (needs the PC setup once, see README)", 14, owner ? 0xFF6FE3A5 : 0xFF8FA3C0);
+
+        text("Make it work (do all 5 once):", 16, Color.WHITE);
         button((overlay ? "✅ " : "1. ") + "Allow “Display over other apps”", overlay, v -> {
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + pkg)));
@@ -139,6 +143,14 @@ public class MainActivity extends Activity {
             }
         });
         button("4. Xiaomi / Redmi: allow Autostart", false, v -> autostart());
+        boolean usage = Usage.hasAccess(this);
+        button((usage ? "✅ " : "5. ") + "Allow “Usage access” (blocked apps, phone usage)", usage, v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+            } catch (Exception e) {
+                appDetails();
+            }
+        });
         text("On Redmi also: Settings → Apps → Shredder Guard → Battery saver → No restrictions.", 13, 0xFF8FA3C0);
 
         button("🧪 Test the alert now", false, v -> {
@@ -152,8 +164,22 @@ public class MainActivity extends Activity {
                 toast("Could not start the test.");
             }
         });
+        button("🧪 Test: blocked app (Yeti)", false, v -> testClip("testyeti"));
+        button("🧪 Test: no cheating", false, v -> testClip("testcheat"));
         button("🔒 Dad: change or remove (PIN)", false, v -> askPin());
         text("Guard " + Checker.VERSION + " · " + Prefs.get(this, "owner"), 12, 0xFF6F8399);
+    }
+
+    private void testClip(String action) {
+        if (!Settings.canDrawOverlays(this)) {
+            toast("Do step 1 first.");
+            return;
+        }
+        try {
+            startService(new Intent(this, GuardService.class).setAction(action));
+        } catch (Exception e) {
+            toast("Could not start the test.");
+        }
     }
 
     private void appDetails() {
@@ -196,7 +222,13 @@ public class MainActivity extends Activity {
                 }
                 new AlertDialog.Builder(this)
                     .setTitle("Shredder Guard")
-                    .setItems(new String[]{"Enter a new code", "Remove the setup (alerts stop)"}, (d2, which) -> {
+                    .setItems(new String[]{"Enter a new code", "Remove the setup (alerts stop)", "Release phone control (Device Owner off)"}, (d2, which) -> {
+                        if (which == 2) {
+                            Control.release(this);
+                            toast("Phone control released. Guard is a normal app now.");
+                            build();
+                            return;
+                        }
                         Prefs.clear(this);
                         if (which == 1) stopService(new Intent(this, GuardService.class));
                         build();

@@ -24,7 +24,7 @@ import java.util.Set;
 final class Checker {
     private Checker() {}
 
-    static final String VERSION = "1.0";
+    static final String VERSION = "2.6";
     private static final String RAW = "application/vnd.github.raw+json";
 
     static final class Status {
@@ -37,17 +37,23 @@ final class Checker {
         int slotsTotal;
         int slotsDone;
         String note = "";
+        JSONObject cfg;       // Dad's rules (signed in Dad's desk), for phone control
+        Set<Integer> done = new HashSet<>();
+        boolean excused;
+        int minute;           // minutes since midnight, now
+        int englishMin;       // 🎮 English minutes today (sessions that counted)
+        int gameMin = -1;     // 🎮 minutes today in apps that follow the rules (-1 = unknown, no Usage access)
     }
 
     static String today() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }
 
-    private static String base(Context c) {
+    static String base(Context c) {
         return Prefs.get(c, "api") + "/repos/" + Prefs.get(c, "owner") + "/" + Prefs.get(c, "repo") + "/contents/";
     }
 
-    private static int hm(String s) {
+    static int hm(String s) {
         try {
             String[] a = s.split(":");
             return Integer.parseInt(a[0].trim()) * 60 + (a.length > 1 ? Integer.parseInt(a[1].trim()) : 0);
@@ -103,6 +109,8 @@ final class Checker {
         int delay = a == null ? 0 : Math.max(0, a.optInt("delay", 0));
         JSONObject exc = cfg.optJSONObject("excused");
         boolean excused = exc != null && exc.has(today);
+        s.cfg = cfg;
+        s.excused = excused;
         s.running = liveUntil > System.currentTimeMillis();
 
         Set<Integer> done = new HashSet<>();
@@ -110,12 +118,17 @@ final class Checker {
             JSONObject r = log.optJSONObject(i);
             if (r == null) continue;
             if (today.equals(r.optString("day")) && r.optBoolean("ok", false) && !r.has("kind") && r.optInt("slot", -1) >= 0) done.add(r.optInt("slot"));
+            String kind = r.optString("kind", "");
+            if (today.equals(r.optString("day")) && r.optBoolean("ok", false) && !r.optBoolean("quit", false) && !"exam".equals(kind) && !"spot".equals(kind))
+                s.englishMin += (int) Math.min(60, Math.round((r.optLong("end", 0) - r.optLong("start", 0)) / 60000.0));
         }
         JSONArray slots = cfg.optJSONArray("slots");
         s.slotsTotal = slots == null ? 0 : slots.length();
         s.slotsDone = done.size();
+        s.done = done;
         Calendar now = Calendar.getInstance();
         int m = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        s.minute = m;
         boolean open = false;
         if (slots != null) {
             for (int i = 0; i < slots.length(); i++) {
@@ -127,12 +140,13 @@ final class Checker {
             }
         }
         s.due = open && s.alertOn && !excused && !s.running;
+        if (Usage.hasAccess(c)) s.gameMin = Usage.minutesToday(c, Control.rulesApps(c, cfg));
         if (excused) s.note = "Day excused by Dad";
         return s;
     }
 
     /** Tells Dad's desk that Guard is alive (log/guard.json). */
-    static void heartbeat(Context c, boolean overlay, boolean battery) {
+    static void heartbeat(Context c, boolean overlay, boolean battery, boolean owner, String lockWhy) {
         try {
             String tok = Prefs.get(c, "token"), url = base(c) + "log/guard.json", today = today();
             String cur = Net.get(url, tok, "application/vnd.github+json");
@@ -145,6 +159,16 @@ final class Checker {
             body.put("overlay", overlay);
             body.put("battery", battery);
             body.put("v", VERSION);
+            body.put("owner", owner);
+            body.put("usage", Usage.hasAccess(c));
+            body.put("gameMin", p.getInt("gameMin", -1));
+            body.put("englishMin", p.getInt("englishMin", 0));
+            try {
+                body.put("cheats", new org.json.JSONArray(p.getString("cheats", "[]")));
+            } catch (Exception ignored) {
+            }
+            body.put("locked", lockWhy != null);
+            if (lockWhy != null) body.put("why", lockWhy);
             JSONObject req = new JSONObject();
             req.put("message", "guard");
             req.put("content", Base64.encodeToString(body.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
@@ -154,24 +178,30 @@ final class Checker {
         }
     }
 
-    /** Downloads Dad's alert video (Studio → Media → 🚨) when it is new or changed. */
+    /** Downloads Dad's videos from Studio → Media when they are new or changed: 🚨 alert, 🧊 yeti (blocked app), 🚫 cheat. */
     static void syncVideo(Context c) {
         try {
             String site = Prefs.get(c, "site");
             String w = Net.get(site + "content/words.json", null, null);
             if (w == null) return;
             JSONObject media = new JSONObject(w).optJSONObject("media");
-            String path = media == null ? "" : media.optString("alert", "");
             SharedPreferences p = Prefs.p(c);
-            File f = new File(c.getFilesDir(), "alert.mp4");
-            if (path.isEmpty()) {
-                if (f.exists()) f.delete();
-                p.edit().putString("video", "").apply();
-                return;
+            for (String key : new String[]{"alert", "yeti", "cheat", "goodnight", "goodmorning"}) {
+                String path = media == null ? "" : media.optString(key, "");
+                File f = new File(c.getFilesDir(), key + ".mp4");
+                String pk = "alert".equals(key) ? "video" : "video_" + key;
+                try {
+                    if (path.isEmpty()) {
+                        if (f.exists()) f.delete();
+                        p.edit().putString(pk, "").apply();
+                        continue;
+                    }
+                    if (path.equals(p.getString(pk, "")) && f.exists()) continue;
+                    Net.download(site + path, f);
+                    p.edit().putString(pk, path).apply();
+                } catch (Exception ignored) {
+                }
             }
-            if (path.equals(p.getString("video", "")) && f.exists()) return;
-            Net.download(site + path, f);
-            p.edit().putString("video", path).apply();
         } catch (Exception ignored) {
         }
     }

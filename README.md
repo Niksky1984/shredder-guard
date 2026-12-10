@@ -1,4 +1,4 @@
-# 🛡️ Shredder Guard: how to get it onto his phone
+# 🛡️ Shredder Guard 2.2: how to get it onto his phone
 
 Shredder Guard is a small Android app. While one of his session windows is open and that session is not done,
 it shows your alert video full screen over any app (games too), every N minutes (Dad's desk → Rules → 🚨 Strict alerts).
@@ -22,10 +22,15 @@ It goes quiet while a session runs and for the rest of the day once the session 
 ## 3. Set it up (on his phone, takes 2 minutes)
 1. Dad's desk → **Setup → 4 · Shredder Guard**: type your PIN → **Make the Guard code** → **Copy the code** → send it to his phone.
 2. Open Shredder Guard → paste the code → **Save**. Then delete the message with the code.
-3. Press the 4 buttons until they are green ✅:
+3. Press the 5 buttons until they are green ✅:
    - Display over other apps · Notifications · Battery: no restrictions · Xiaomi/Redmi: Autostart ON
+   - **Usage access** → Shredder Guard → allow (needed for the 🧊 Yeti video on blocked apps and for phone usage in the parent remote)
    - Redmi also: Settings → Apps → Shredder Guard → Battery saver → **No restrictions**; and in the recent-apps screen, lock the Guard card (padlock).
-4. **🧪 Test the alert now**.
+4. **🧪 Test the alert now**, **🧪 Test: blocked app (Yeti)**, **🧪 Test: no cheating**.
+
+## Updating Guard later
+All versions from 2.0 on are signed with the same key, so a new APK installs over the old one (keeps the setup).
+With phone control on: first switch off "No apps from outside Google Play" in Dad's desk → 📱 Phone, install, switch it on again.
 
 ## 4. Turn it on
 - Studio → Media → **🚨 English-time alert** → your 9:16 MP4 → **Publish**.
@@ -37,3 +42,61 @@ It goes quiet while a session runs and for the rest of the day once the session 
   orange ("silent for … min" or "Display over other apps is switched off"). Use Family Link to block what you can.
 - No internet: Guard keeps alerting with the last rules it saw (switching off Wi-Fi does not stop it).
 - Guard reads the same files as Dad's desk (your private repo) with his phone's token. It reports every 15 minutes.
+
+## 5. 📱 Phone control (Guard 2.0, one time, about 20 minutes, PC + USB cable)
+With phone control, Guard becomes the phone's **Device Owner** (the mode companies use for work phones):
+it can pause apps (Dad's desk → 📱 Phone), and he can't uninstall Guard or Word Shredder, force-stop them, factory reset,
+use safe mode, install apps from outside Google Play or change the date and time (each protection can be switched in Dad's desk).
+
+### A. Update Guard to 2.0 (first time only)
+Guard 2.0 has its own fixed signing key, so the first time **uninstall the old Guard** (Settings → Apps → Shredder Guard → Uninstall),
+then install the new `ShredderGuard.apk`, paste the Guard code again and turn the 4 buttons green.
+(Later updates install over it. With phone control on, first switch off "No apps from outside Google Play" in Dad's desk → 📱 Phone.)
+
+### B. On his phone
+1. Settings → About phone → tap **OS version** 7 times → "You are now a developer".
+2. Settings → Additional settings → **Developer options**: switch on **USB debugging**, **Install via USB** and
+   **USB debugging (Security settings)** (Xiaomi asks for a Mi account and a SIM card for this one).
+3. **Remove every account for a moment**: Settings → Accounts & sync → Google, Xiaomi (Mi account), WhatsApp, Telegram, … → remove / sign out.
+   Photos, contacts and chats stay in the cloud; you add the accounts back in step D.
+4. Settings → Apps → **Dual apps**: switch all off. **Second space**: delete it if there is one.
+
+### C. On your PC
+1. Unzip this folder and double-click **setup_phone_control.bat**.
+2. Connect his phone with the USB cable, unlock it, press **Allow** on "Allow USB debugging?".
+3. The window shows the accounts (must be empty) and then the result. **"Success: Device owner set"** = done.
+
+### D. Back on his phone
+1. Add his accounts again (Google first, then Xiaomi, WhatsApp, …).
+2. Open Shredder Guard: it shows **📱 Phone control: ON**.
+3. Dad's desk → **📱 Phone**: choose the mode, night lock, which apps are ✅ / ⏱ / ⛔, and the protections. Press Save.
+   Leave "No USB debugging" OFF until everything works.
+
+### Good to know
+- To switch everything off: Shredder Guard on his phone → 🔒 Dad (PIN) → **Release phone control**.
+- Chrome stays allowed (Word Shredder runs in it), so websites like YouTube in Chrome still open. Block that with Google Family Link if needed.
+- A wipe from the phone's recovery menu (hardware buttons) can't be blocked by any app. After it, the phone asks for his Google account password, and Dad's desk shows Guard as silent.
+
+## New in 2.6 · 🌙 Sleep time
+- Dad's desk → 📱 Phone → **🌙 Sleep time** (e.g. 23:10 – 06:10) → Save. **The whole phone sleeps** (on by default): every app is paused, only calls and the alarm clock work.
+- When sleep time starts, **goodnight.mp4** plays once full screen, closes by itself, and the phone sleeps. When it ends, **Goodmorning.mp4** plays once the first time he switches the screen on. If the screen is off at 23:10, the good-night video plays when he next switches it on.
+- Free time from Mom / Dad at night (⏰ Ask for time) works as usual; good night plays when it runs out.
+- Videos: Studio → Media → 🌙 Good night / ☀️ Good morning → Publish. Guard downloads them within 30 min.
+
+## New in 2.5 · 🙈 Hidden + can't be deleted
+- **Hide the icon**: Dad's desk → 📱 Phone → Protections → **🙈 Hide Shredder Guard** → Save. Within ~2 min the icon disappears; Guard keeps running.
+- **Open it while hidden**: in the Phone app dial **\*#\*#48273#\*#\*** (G-U-A-R-D). Guard's menu still asks for your PIN. If the dialer on his phone ignores the code, switch the setting off in Dad's desk and the icon comes back within ~2 min.
+- **Its notification** is now "minimum" priority: no icon in the status bar, folded at the bottom of the notification list (Android always keeps one for a running guard; it can't be removed completely).
+- **Can't be deleted** (already since 2.0, with phone control ON): Guard and the installed Word Shredder app can't be uninstalled, force-stopped, disabled or have their data cleared. "Release phone control" in Guard's PIN menu undoes it and brings the icon back.
+- New phone / first install only: the icon is off until Guard has run once. Open it with the code above (or from the PC: `adb shell am start -n com.wordshredder.guard/.MainActivity`).
+
+## New in 2.4
+- **💬 Messages from Mom and Dad** pop up full screen over any app: their GIF / MP4 from the Studio animation set, the title and their text, OK after 3 seconds. They arrive within about 2 minutes.
+- When Mom locks the phone, the lock screen says "Mom locked the phone".
+- Update: Actions → build → install the APK over the old one. Nothing to set up again.
+
+## New in 2.3
+- Sends **🔔 alerts** through ntfy (a missed session, a trick caught) when alerts are on in Dad's desk → Setup → 6. Update the same way as before (Actions → download the APK → install over the old one; nothing to set up again).
+
+## New in 2.2
+- 🎮 Counts the minutes he spends in apps that follow the rules, for **Earn game time** (Dad's desk → 📱 Phone). When his earned time is used up, those apps pause until he does more English.
