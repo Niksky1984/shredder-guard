@@ -58,7 +58,12 @@ final class Net {
     }
 
     static void download(String url, File to) throws IOException {
-        HttpURLConnection c = open(url, null, null);
+        download(url, to, null, null);
+    }
+
+    /** With a token: a file from the private repo (accept = the raw media type). */
+    static void download(String url, File to, String token, String accept) throws IOException {
+        HttpURLConnection c = open(url, token, accept);
         File tmp = new File(to.getPath() + ".part");
         try {
             if (c.getResponseCode() >= 400) throw new IOException("HTTP " + c.getResponseCode());
