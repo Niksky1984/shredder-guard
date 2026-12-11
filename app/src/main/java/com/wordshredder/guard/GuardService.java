@@ -14,6 +14,10 @@ import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.BitmapFactory;
+import android.graphics.ImageDecoder;
+import android.graphics.drawable.AnimatedImageDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -30,6 +34,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.VideoView;
@@ -236,7 +241,8 @@ public class GuardService extends Service {
                     p.edit().putLong("lastBeat", now).apply();
                 }
                 Control.reportApps(this);
-                if (now - p.getLong("lastUsage", 0) >= 15 * 60_000L) {
+                Updater.check(this);                                              // 🔄 once an hour: a newer Guard from Dad's repo?
+                if (now - p.getLong("lastUsage", 0) >= 10 * 60_000L) {        // 📊 every 10 min
                     Usage.report(this);
                     p.edit().putLong("lastUsage", now).apply();
                 }
@@ -329,6 +335,7 @@ public class GuardService extends Service {
             root.addView(t, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
             max = 3_500;
         }
+        addBorder(root, key);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -346,6 +353,25 @@ public class GuardService extends Service {
             clipUntil = System.currentTimeMillis() + max + 4_000;
         } catch (Exception e) {
             overlay = null;
+        }
+    }
+
+    /** 🖼️ Dad's screen border (Studio → Media): a picture with a see-through middle over the 9:16 clip. key = which clip. */
+    private void addBorder(FrameLayout root, String key) {
+        try {
+            File f = new File(getFilesDir(), "border.img");
+            if (!f.exists() || f.length() == 0) return;
+            String bf = Prefs.p(this).getString("borderFor", "");
+            if (!bf.isEmpty() && !new JSONObject(bf).optBoolean(key, true)) return;
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.FIT_XY);
+            if (Build.VERSION.SDK_INT >= 28) {
+                Drawable d = ImageDecoder.decodeDrawable(ImageDecoder.createSource(f));
+                iv.setImageDrawable(d);
+                if (d instanceof AnimatedImageDrawable) ((AnimatedImageDrawable) d).start();      // animated WebP / GIF twinkles
+            } else iv.setImageBitmap(BitmapFactory.decodeFile(f.getAbsolutePath()));
+            root.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        } catch (Exception ignored) {
         }
     }
 
@@ -379,11 +405,12 @@ public class GuardService extends Service {
             }
         } else {
             TextView ic = new TextView(this);
-            ic.setText("gift".equals(kind) ? "🎁" : "no".equals(kind) ? "❌" : "lock".equals(kind) ? "🔒" : "💬");
+            ic.setText("gift".equals(kind) ? "🎁" : "no".equals(kind) ? "❌" : "lock".equals(kind) ? "🔒" : "unlock".equals(kind) ? "🔓" : "💬");
             ic.setTextSize(90);
             ic.setGravity(Gravity.CENTER);
             root.addView(ic, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         }
+        addBorder(root, "msg");
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(16), dp(20), dp(36));
@@ -557,6 +584,7 @@ public class GuardService extends Service {
             root.addView(t, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
             h.postDelayed(() -> acts.setVisibility(View.VISIBLE), 5_000);
         }
+        addBorder(root, "alert");
         root.addView(acts, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         go.setOnClickListener(v -> {
             removeOverlay();
