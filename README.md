@@ -77,6 +77,22 @@ then install the new `ShredderGuard.apk`, paste the Guard code again and turn th
 - Chrome stays allowed (Word Shredder runs in it), so websites like YouTube in Chrome still open. Block that with Google Family Link if needed.
 - A wipe from the phone's recovery menu (hardware buttons) can't be blocked by any app. After it, the phone asks for his Google account password, and Dad's desk shows Guard as silent.
 
+## New in 2.8 · 🔄 Guard updates itself · ⛔ punishments · 📚 5 years of usage
+- **🔄 Self-update (one-time setup, 5 min):**
+  1. Make a token: https://github.com/settings/personal-access-tokens/new → name "Guard self-update" → Only select repositories: **wordshredder-data** → Contents: **Read and write** → Generate → copy.
+  2. Open https://github.com/Niksky1984/shredder-guard/settings/secrets/actions → **New repository secret** → Name `DATA_TOKEN` → paste → Add secret.
+  3. From now on: upload the new Guard source (upload_guard.bat) → the build puts the APK into wordshredder-data/guard/ → within about an hour Guard on his phone installs it by itself (only with phone control ON). Nothing to tap on his phone, no protection to switch off.
+- **⛔ Punishments**: a running punishment locks the phone before anything else (free time doesn't beat it); its minutes pause during sleep time. Lock screen text: "Mom's punishment: Argued with Mom".
+- **📚 History**: every finished day goes into log/usage-YYYY.json (one file per year), for the 5-year graphs in the remotes.
+- **Uploading the source needs one more permission once**: the upload token must also have **Workflows: Read and write** for the shredder-guard repo (the build file changed). Edit the token at https://github.com/settings/personal-access-tokens.
+
+## New in 2.7
+- **⏱ Timed locks**: "Lock for 2 h 12 min" / "Lock until 21:30" from the remote or Dad's desk; the apps open again by themselves when the time is up.
+- **🔓 Unlock pop-ups** and the lock / unlock messages with your animation.
+- **📊 Usage in detail** every 10 min: minutes per hour, screen unlocks, first / last use, use during sleep time, how often each app was opened, app type (game, video, chat…), and the app he is using right now.
+- **🖼️ Screen border** (Studio → Media): laid over the 9:16 clips and messages. Needs a picture with a see-through middle (PNG / WebP / animated WebP).
+- Update as before: switch off "No apps from outside Google Play" in Dad's desk → Save → install the APK over the old one → switch it on again.
+
 ## New in 2.6.1
 - Fix: after updating to 2.6 the Guard icon could stay hidden (Xiaomi does not restart Guard after an update). The icon is now always there after installing or updating, until you switch on "Hide Shredder Guard".
 
