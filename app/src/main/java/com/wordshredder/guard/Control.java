@@ -45,11 +45,19 @@ final class Control {
     /** Why the phone is locked right now, or null when it is free. Same rules as Dad's desk shows. */
     static String lockWhy(Checker.Status s) {
         if (s == null || s.cfg == null) return null;
+        String pun = Pun.why(s.cfg);                                                         // ⛔ a punishment beats free time and every unlock
+        if (pun != null) return pun;
         JSONObject ctl = s.cfg.optJSONObject("control");
         if (ctl == null) return null;
         if (System.currentTimeMillis() < ctl.optLong("freeUntil", 0)) return null;          // free time from Dad beats everything
         String mode = ctl.optString("mode", "off");
         if ("lock".equals(mode)) return ctl.optString("by", "Dad") + " locked the phone";
+        long lu = ctl.optLong("lockUntil", 0);
+        if (System.currentTimeMillis() < lu) {                                               // ⏱ locked for a while / until a time
+            java.util.Calendar k = java.util.Calendar.getInstance();
+            k.setTimeInMillis(lu);
+            return ctl.optString("lockBy", "Dad") + String.format(java.util.Locale.US, " locked the phone until %02d:%02d", k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE));
+        }
         JSONObject night = ctl.optJSONObject("night");
         if (night != null && night.optBoolean("on", false)) {
             int from = Checker.hm(night.optString("from", "22:00")), to = Checker.hm(night.optString("to", "07:00")), m = s.minute;
@@ -203,6 +211,7 @@ final class Control {
         boolean reset = pr == null || pr.optBoolean("reset", true);
         boolean safe = pr == null || pr.optBoolean("safe", true);
         boolean unknown = pr == null || pr.optBoolean("unknown", true);
+        if (System.currentTimeMillis() - Prefs.p(c).getLong("installOpen", 0) < 5 * 60_000L) unknown = false;   // 🔄 an update is installing
         boolean appsCtl = pr == null || pr.optBoolean("appsCtl", true);
         boolean time = pr == null || pr.optBoolean("time", true);
         boolean users = pr == null || pr.optBoolean("users", true);
@@ -231,6 +240,21 @@ final class Control {
     }
 
     /** Dad's PIN → "Release phone control": everything back to normal, Guard is a normal app again. */
+    /** 🔄 For a moment while Guard updates itself: lift "no apps from outside Google Play" (the next check puts it back). */
+    static void allowInstall(Context c, boolean allow) {
+        if (!isOwner(c)) return;
+        try {
+            DevicePolicyManager dpm = (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
+            ComponentName a = admin(c);
+            if (allow) {
+                dpm.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES);
+                if (Build.VERSION.SDK_INT >= 29) dpm.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY);
+                Prefs.p(c).edit().putLong("installOpen", System.currentTimeMillis()).apply();
+            } else Prefs.p(c).edit().putLong("installOpen", 0).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
     /* ---------- 🙈 the home-screen icon ---------- */
     static boolean hideWanted(JSONObject cfg) {
         JSONObject ctl = cfg == null ? null : cfg.optJSONObject("control");
