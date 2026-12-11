@@ -24,7 +24,7 @@ import java.util.Set;
 final class Checker {
     private Checker() {}
 
-    static final String VERSION = "2.6.1";
+    static final String VERSION = "2.8";
     private static final String RAW = "application/vnd.github.raw+json";
 
     static final class Status {
@@ -186,9 +186,14 @@ final class Checker {
             if (w == null) return;
             JSONObject media = new JSONObject(w).optJSONObject("media");
             SharedPreferences p = Prefs.p(c);
-            for (String key : new String[]{"alert", "yeti", "cheat", "goodnight", "goodmorning"}) {
+            try {   // 🖼️ which clips get the screen border (Studio → Media)
+                JSONObject bf = media == null ? null : media.optJSONObject("borderFor");
+                p.edit().putString("borderFor", bf == null ? "" : bf.toString()).apply();
+            } catch (Exception ignored) {
+            }
+            for (String key : new String[]{"alert", "yeti", "cheat", "goodnight", "goodmorning", "border"}) {
                 String path = media == null ? "" : media.optString(key, "");
-                File f = new File(c.getFilesDir(), key + ".mp4");
+                File f = new File(c.getFilesDir(), "border".equals(key) ? "border.img" : key + ".mp4");
                 String pk = "alert".equals(key) ? "video" : "video_" + key;
                 try {
                     if (path.isEmpty()) {
