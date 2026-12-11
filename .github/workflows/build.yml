@@ -2,6 +2,11 @@ name: Build Shredder Guard
 on:
   push:
   workflow_dispatch:
+concurrency:                     # many files uploaded one by one = many pushes: only the newest build counts
+  group: build
+  cancel-in-progress: true
+env:
+  DATA_TOKEN: ${{ secrets.DATA_TOKEN }}   # 🔄 self-update: a token that can write to wordshredder-data (Settings → Secrets → Actions)
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,3 +27,24 @@ jobs:
         with:
           name: ShredderGuard-apk
           path: ShredderGuard.apk
+      - name: Send it to his phone (Guard installs it by itself within an hour)
+        if: env.DATA_TOKEN != ''
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, re, urllib.request
+          g = open('app/build.gradle').read()
+          code = int(re.search(r'versionCode (\d+)', g).group(1)); name = re.search(r"versionName '([^']+)'", g).group(1)
+          apk = open('ShredderGuard.apk', 'rb').read()
+          api = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY_OWNER'] + '/wordshredder-data/contents/guard/'
+          h = {'Authorization': 'Bearer ' + os.environ['DATA_TOKEN'], 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'}
+          def put(path, data, msg):
+              sha = None
+              try: sha = json.load(urllib.request.urlopen(urllib.request.Request(api + path, headers=h)))['sha']
+              except Exception: pass
+              body = {'message': msg, 'content': base64.b64encode(data).decode()}
+              if sha: body['sha'] = sha
+              urllib.request.urlopen(urllib.request.Request(api + path, data=json.dumps(body).encode(), headers=h, method='PUT'))
+          put('ShredderGuard.apk', apk, f'Shredder Guard {name}')
+          put('version.json', json.dumps({'code': code, 'name': name, 'sha256': hashlib.sha256(apk).hexdigest(), 'size': len(apk)}).encode(), f'Shredder Guard {name}')
+          print(f'Sent Shredder Guard {name} ({code}) to wordshredder-data/guard/')
+          PY
