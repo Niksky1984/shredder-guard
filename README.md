@@ -29,6 +29,7 @@ It goes quiet while a session runs and for the rest of the day once the session 
 4. **🧪 Test the alert now**, **🧪 Test: blocked app (Yeti)**, **🧪 Test: no cheating**.
 
 ## Updating Guard later
+**Since 2.8 Guard updates itself** (within about an hour of a green build). 2.9 shows why phone usage fails; 2.9.1 fixes the crash (Android 16 events without an app name); **3.0** adds the weekly sleep schedule (each day its own bedtime / wake-up).
 All versions from 2.0 on are signed with the same key, so a new APK installs over the old one (keeps the setup).
 With phone control on: first switch off "No apps from outside Google Play" in Dad's desk → 📱 Phone, install, switch it on again.
 
