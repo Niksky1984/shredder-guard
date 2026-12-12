@@ -60,9 +60,7 @@ final class Control {
         }
         JSONObject night = ctl.optJSONObject("night");
         if (night != null && night.optBoolean("on", false)) {
-            int from = Checker.hm(night.optString("from", "22:00")), to = Checker.hm(night.optString("to", "07:00")), m = s.minute;
-            boolean in = from <= to ? m >= from && m < to : m >= from || m < to;               // e.g. 22:00 → 07:00 crosses midnight
-            if (in) return "Sleep time";
+            if (asleepAt(night, Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1, s.minute)) return "Sleep time";   // weekly schedule, nights cross midnight
         }
         JSONObject earn = ctl.optJSONObject("earn");
         if (earn != null && earn.optBoolean("on", false) && s.gameMin >= 0) {
@@ -83,16 +81,35 @@ final class Control {
     }
 
     /* ---------- 🌙 sleep time ---------- */
+    /** One day's row of the weekly sleep schedule (0 = Sunday): {on, from, to}. Without a weekly schedule every day uses from / to. */
+    static int[] sleepRow(JSONObject night, int dow) {
+        String df = night.optString("from", "23:10"), dt = night.optString("to", "06:10");
+        JSONArray days = night.optJSONArray("days");
+        JSONObject r = days == null ? null : days.optJSONObject(((dow % 7) + 7) % 7);
+        if (r == null) return new int[]{1, Checker.hm(df), Checker.hm(dt)};
+        return new int[]{r.optBoolean("on", true) ? 1 : 0, Checker.hm(r.optString("from", df)), Checker.hm(r.optString("to", dt))};
+    }
+
+    /** Is minute m of weekday dow (0 = Sunday) in sleep time? A night belongs to the evening's day: Friday's row = Friday 23:15 → Saturday 06:00. */
+    static boolean asleepAt(JSONObject night, int dow, int m) {
+        if (night == null || !night.optBoolean("on", false)) return false;
+        int[] t = sleepRow(night, dow);
+        if (t[0] == 1 && (t[1] <= t[2] ? m >= t[1] && m < t[2] : m >= t[1])) return true;
+        int[] y = sleepRow(night, dow - 1);                                                     // last night's row, still running this morning
+        return y[0] == 1 && y[1] > y[2] && m < y[2];
+    }
+
+    static boolean asleepNow(JSONObject night) {
+        Calendar k = Calendar.getInstance();
+        return asleepAt(night, k.get(Calendar.DAY_OF_WEEK) - 1, k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE));
+    }
+
     /** 1 = sleep time now · 2 = sleep time, but Mom / Dad gave free time · 0 = day · -1 = no sleep time set. */
     static int sleepState(JSONObject cfg) {
         JSONObject ctl = cfg == null ? null : cfg.optJSONObject("control");
         JSONObject night = ctl == null ? null : ctl.optJSONObject("night");
         if (night == null || !night.optBoolean("on", false)) return -1;
-        Calendar now = Calendar.getInstance();
-        int m = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
-        int from = Checker.hm(night.optString("from", "23:10")), to = Checker.hm(night.optString("to", "06:10"));
-        boolean in = from <= to ? m >= from && m < to : m >= from || m < to;
-        if (!in) return 0;
+        if (!asleepNow(night)) return 0;
         return System.currentTimeMillis() < ctl.optLong("freeUntil", 0) ? 2 : 1;
     }
 
