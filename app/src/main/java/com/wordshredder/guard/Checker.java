@@ -24,7 +24,7 @@ import java.util.Set;
 final class Checker {
     private Checker() {}
 
-    static final String VERSION = "2.8";
+    static final String VERSION = "2.9";
     private static final String RAW = "application/vnd.github.raw+json";
 
     static final class Status {
@@ -161,6 +161,8 @@ final class Checker {
             body.put("v", VERSION);
             body.put("owner", owner);
             body.put("usage", Usage.hasAccess(c));
+            body.put("usageNote", p.getString("usageNote", "not yet"));
+            body.put("updNote", p.getString("updNote", ""));
             body.put("gameMin", p.getInt("gameMin", -1));
             body.put("englishMin", p.getInt("englishMin", 0));
             try {
