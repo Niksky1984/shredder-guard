@@ -117,7 +117,7 @@ final class Usage {
     }
 
     private static boolean skip(String p, String own) {
-        return p.equals(own) || p.equals("android") || p.contains("systemui") || p.contains("launcher") || p.contains("com.miui.home");
+        return p == null || p.equals(own) || p.equals("android") || p.contains("systemui") || p.contains("launcher") || p.contains("com.miui.home");
     }
 
     private static String cat(PackageManager pm, String p) {
@@ -156,7 +156,9 @@ final class Usage {
             ev.getNextEvent(e);
             int t = e.getEventType();
             if (t == 18) { pickups++; continue; }                       // KEYGUARD_HIDDEN: he unlocked the screen
-            String p = e.getPackageName(), key = p + "/" + e.getClassName();
+            String p = e.getPackageName();
+            if (p == null) continue;                                    // some system events (new on Android 16) carry no app name
+            String key = p + "/" + e.getClassName();
             if (t == RESUMED) {
                 open.put(key, e.getTimeStamp());
                 if (!p.equals(prevPkg) && !skip(p, own)) { Integer n = opens.get(p); opens.put(p, (n == null ? 0 : n) + 1); }
