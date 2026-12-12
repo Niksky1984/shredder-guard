@@ -24,7 +24,7 @@ import java.util.Set;
 final class Checker {
     private Checker() {}
 
-    static final String VERSION = "2.9";
+    static final String VERSION = "2.9.1";
     private static final String RAW = "application/vnd.github.raw+json";
 
     static final class Status {
