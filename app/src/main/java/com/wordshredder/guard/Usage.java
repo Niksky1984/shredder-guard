@@ -140,7 +140,7 @@ final class Usage {
     }
 
     /** 📊 One day in detail: minutes per app, opens per app, minutes per hour, screen unlocks, first / last use, minutes in sleep time. */
-    static JSONObject dayDetail(Context c, long start, long end, int nightFrom, int nightTo, boolean nightOn, JSONObject labels, JSONObject cats, JSONObject[] nowOut) throws Exception {
+    static JSONObject dayDetail(Context c, long start, long end, JSONObject nightCfg, JSONObject labels, JSONObject cats, JSONObject[] nowOut) throws Exception {
         PackageManager pm = c.getPackageManager();
         String own = c.getPackageName();
         Map<String, Long> fg = new HashMap<>();
@@ -198,6 +198,9 @@ final class Usage {
             if (!cats.has(p)) cats.put(p, cat(pm, p));
         }
         JSONArray hours = new JSONArray();
+        java.util.Calendar dc = java.util.Calendar.getInstance();
+        dc.setTimeInMillis(start);
+        int dow = dc.get(java.util.Calendar.DAY_OF_WEEK) - 1;
         int first = -1, last = -1, night = 0;
         for (int h = 0; h < 24; h++) {
             int m = 0;
@@ -205,7 +208,7 @@ final class Usage {
                 m++;
                 if (first < 0) first = k;
                 last = k;
-                if (nightOn && (nightFrom <= nightTo ? k >= nightFrom && k < nightTo : k >= nightFrom || k < nightTo)) night++;
+                if (Control.asleepAt(nightCfg, dow, k)) night++;
             }
             hours.put(m);
         }
@@ -236,22 +239,17 @@ final class Usage {
         try {
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
             JSONObject days = new JSONObject(), labels = new JSONObject(), cats = new JSONObject();
-            int nf = 23 * 60 + 10, nt = 6 * 60 + 10;
-            boolean on = false;
+            JSONObject nightCfg = null;
             try {
                 JSONObject cfg = new JSONObject(Prefs.p(c).getString("cfg", "{}"));
-                JSONObject ctl = cfg.optJSONObject("control"), n = ctl == null ? null : ctl.optJSONObject("night");
-                if (n != null) {
-                    on = n.optBoolean("on", false);
-                    nf = Checker.hm(n.optString("from", "23:10"));
-                    nt = Checker.hm(n.optString("to", "06:10"));
-                }
+                JSONObject ctl = cfg.optJSONObject("control");
+                nightCfg = ctl == null ? null : ctl.optJSONObject("night");
             } catch (Exception ignored) {
             }
             JSONObject[] now = new JSONObject[1];
             for (int d = 0; d < 7; d++) {
                 long a = midnight(d), b = d == 0 ? System.currentTimeMillis() : midnight(d - 1);
-                days.put(f.format(new Date(a)), dayDetail(c, a, b, nf, nt, on, labels, cats, d == 0 ? now : null));
+                days.put(f.format(new Date(a)), dayDetail(c, a, b, nightCfg, labels, cats, d == 0 ? now : null));
             }
             archive(c, f, days, labels, cats);
             JSONObject body = new JSONObject();
