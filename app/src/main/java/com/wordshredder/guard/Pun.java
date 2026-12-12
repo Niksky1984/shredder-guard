@@ -13,13 +13,12 @@ final class Pun {
     static long awakeMs(long a, long b, JSONObject night) {
         if (b <= a) return 0;
         if (night == null || !night.optBoolean("on", false)) return b - a;
-        int f = Checker.hm(night.optString("from", "23:10")), t = Checker.hm(night.optString("to", "06:10"));
         long ms = 0;
         Calendar k = Calendar.getInstance();
         for (long x = a; x < b; ) {
             k.setTimeInMillis(x);
             int m = k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE);
-            boolean asleep = f <= t ? m >= f && m < t : m >= f || m < t;
+            boolean asleep = Control.asleepAt(night, k.get(Calendar.DAY_OF_WEEK) - 1, m);
             long next = Math.min(b, x - (k.get(Calendar.SECOND) * 1000L + k.get(Calendar.MILLISECOND)) + 60_000L);
             if (!asleep) ms += next - x;
             x = next;
