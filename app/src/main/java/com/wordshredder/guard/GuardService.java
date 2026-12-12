@@ -243,8 +243,8 @@ public class GuardService extends Service {
                 Control.reportApps(this);
                 Updater.check(this);                                              // 🔄 once an hour: a newer Guard from Dad's repo?
                 if (now - p.getLong("lastUsage", 0) >= 10 * 60_000L) {        // 📊 every 10 min
-                    Usage.report(this);
                     p.edit().putLong("lastUsage", now).apply();
+                    Usage.report(this);
                 }
                 if (now - p.getLong("lastVideo", 0) >= 30 * 60_000L) {
                     Checker.syncVideo(this);
