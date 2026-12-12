@@ -228,7 +228,9 @@ final class Usage {
 
     /** log/usage.json: today in detail and the 6 days before (Mom's and Dad's 📊 Phone usage). */
     static void report(Context c) {
-        if (!hasAccess(c)) return;
+        SharedPreferences up = Prefs.p(c);
+        String t0 = new SimpleDateFormat("HH:mm", Locale.US).format(new Date());
+        if (!hasAccess(c)) { up.edit().putString("usageNote", t0 + " no Usage access").apply(); return; }
         try {
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
             JSONObject days = new JSONObject(), labels = new JSONObject(), cats = new JSONObject();
@@ -265,8 +267,11 @@ final class Usage {
             req.put("message", "usage");
             req.put("content", Base64.encodeToString(body.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
             if (sha != null && !sha.isEmpty()) req.put("sha", sha);
-            Net.put(url, tok, req.toString());
-        } catch (Exception ignored) {
+            byte[] raw = body.toString().getBytes(StandardCharsets.UTF_8);
+            int code = Net.put(url, tok, req.toString());
+            up.edit().putString("usageNote", t0 + (code < 300 ? " sent " + (raw.length / 1024) + " KB" : " GitHub refused: HTTP " + code)).apply();
+        } catch (Throwable e) {                                   // 📋 shown in Dad's desk and the remotes, so we can see what went wrong
+            up.edit().putString("usageNote", t0 + " error: " + e.getClass().getSimpleName() + " " + e.getMessage()).apply();
         }
     }
 
