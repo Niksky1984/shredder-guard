@@ -24,7 +24,7 @@ import java.util.Set;
 final class Checker {
     private Checker() {}
 
-    static final String VERSION = "3.1";
+    static final String VERSION = "3.2";
     private static final String RAW = "application/vnd.github.raw+json";
 
     static final class Status {
@@ -198,9 +198,9 @@ final class Checker {
                 p.edit().putString("punTypes", pt == null ? "[]" : pt.toString()).apply();
             } catch (Exception ignored) {
             }
-            for (String key : new String[]{"alert", "yeti", "cheat", "goodnight", "goodmorning", "border", "lock_on", "mom_pun_on", "dad_pun_on"}) {
+            for (String key : new String[]{"alert", "yeti", "cheat", "goodnight", "goodmorning", "border", "lock_on", "mom_pun_on", "dad_pun_on", "mom_pun_off", "dad_pun_off", "clock"}) {   // ⏱ clock = the punishment clock's frame (Studio)
                 String path = media == null ? "" : media.optString(key, "");
-                File f = new File(c.getFilesDir(), "border".equals(key) ? "border.img" : key + ".mp4");
+                File f = new File(c.getFilesDir(), "border".equals(key) || "clock".equals(key) ? key + ".img" : key + ".mp4");
                 String pk = "alert".equals(key) ? "video" : "video_" + key;
                 try {
                     if (path.isEmpty()) {

@@ -15,6 +15,7 @@ Android app (Java, no Kotlin, minSdk 26) on the son's phone (Redmi, device owner
 | Pop.java | Pop-up behaviour per kind from rules `pop.{kind}` — defaults MUST equal `POP_DEF` in wordshredder index/admin/parent |
 | Checker.java | Fetches rules + status, `syncVideo` (downloads Studio media: alert, yeti, cheat, goodnight, goodmorning, border, lock_on, mom/dad_pun_on, punTypes) |
 | Control.java | `lockWhy`, `sleepState`, blocked apps, essential apps |
+| PunClock.java | ⏱ live punishment clock View (frame `clock.img` or res/drawable-nodpi/punclock.webp; geometry = `PCLK_G` in the pages) |
 | Pun.java | Running punishment (`why`, `current`; `awakeMs` is slow for long runs — cache it) |
 | Msg.java | Mom/Dad messages, media download cache (`Msg.media`) |
 | Usage.java, Notify.java, Updater.java, Prefs.java, MainActivity.java, BootReceiver.java | usage stats, notifications, self-update, prefs (incl. Guard PIN `pin`), setup UI, boot |

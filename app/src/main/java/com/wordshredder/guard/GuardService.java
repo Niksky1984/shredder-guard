@@ -79,6 +79,10 @@ public class GuardService extends Service {
     private JSONObject punCfg;
     private String punWhy;
     private long punAt;
+    private long clockLeft = -1;                     // ⏱ the next punishment window gets the live clock after its video (ms left of the run)
+    private String clockOwner = "Dad";
+    private long punSeenAt;                          // when a running punishment was last seen (its end window only right after it)
+    private Runnable punClockEnd;                    // the clock on screen: crack the ice and play "punishment: unlocked"
 
     // 🧊 every 0.8 s: did he just try to open a paused/blocked app? (needs Usage access)
     private final Runnable watch = new Runnable() {
@@ -384,25 +388,56 @@ public class GuardService extends Service {
         acts.setOrientation(LinearLayout.VERTICAL);
         acts.setVisibility(View.GONE);
         final Runnable showActs = () -> acts.setVisibility(View.VISIBLE);
+        final boolean withClock = "pun".equals(kind) && clockLeft > 0;             // ⏱ the punishment window: the video once, then the live clock
+        final long cLeft = clockLeft;
+        final String cOwner = clockOwner;
+        clockLeft = -1;
+        final boolean[] clockOn = {false};
+        final View[] vRef = new View[1];
+        final Runnable toClock = () -> {
+            if (gone[0] || clockOn[0]) return;
+            clockOn[0] = true;
+            if (vRef[0] != null) {
+                try {
+                    if (vRef[0] instanceof VideoView) ((VideoView) vRef[0]).stopPlayback();
+                } catch (Exception ignored) {
+                }
+                root.removeView(vRef[0]);
+            }
+            final PunClock[] pc = new PunClock[1];
+            pc[0] = new PunClock(this, cLeft, () -> punFree(root, pc[0], fin[0], cOwner));
+            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.TOP);
+            cl.topMargin = dp(28);
+            cl.bottomMargin = dp(test ? 120 : 190);
+            cl.leftMargin = cl.rightMargin = dp(10);
+            root.addView(pc[0], 0, cl);
+            punClockEnd = () -> punFree(root, pc[0], fin[0], cOwner);
+            if (clip) h.postDelayed(() -> {
+                if (!pc[0].cracking()) fin[0].done("auto");
+            }, 30_000);
+        };
         boolean video = false, picture = false;
         if (media != null && media.exists() && media.length() > 0) {
             if (isVideo(media)) {
                 video = true;
                 VideoView vv = new VideoView(this);
+                vRef[0] = vv;
                 root.addView(vv, full());
                 vv.setOnPreparedListener(mp -> {
                     try {
-                        mp.setLooping(c.loop && !clip);
+                        mp.setLooping(c.loop && !clip && !withClock);
                         if (!c.sound) mp.setVolume(0f, 0f);
                     } catch (Exception ignored) {
                     }
                 });
                 vv.setOnCompletionListener(mp -> {                           // not called while it loops
-                    if (clip) fin[0].done("auto");
+                    if (withClock) toClock.run();
+                    else if (clip) fin[0].done("auto");
                     else if (c.okSec < 0) showActs.run();                        // the buttons come only after the video
                 });
                 vv.setOnErrorListener((mp, what, extra) -> {
-                    if (clip) h.postDelayed(() -> fin[0].done("auto"), 3_500);
+                    if (withClock) toClock.run();
+                    else if (clip) h.postDelayed(() -> fin[0].done("auto"), 3_500);
                     else showActs.run();
                     return true;
                 });
@@ -418,11 +453,12 @@ public class GuardService extends Service {
                 wv.setVerticalScrollBarEnabled(false);
                 wv.setHorizontalScrollBarEnabled(false);
                 wv.setBackgroundColor(Color.BLACK);
+                vRef[0] = wv;
                 wv.loadDataWithBaseURL("file://" + media.getParent() + "/", "<html><body style=\"margin:0;background:#000;height:100vh;display:flex;align-items:center;justify-content:center\"><img src=\"" + media.getName() + "\" style=\"max-width:100%;max-height:100%\"></body></html>", "text/html", "utf-8", null);
                 root.addView(wv, full());
             }
         }
-        if (!video && !picture) {
+        if (!video && !picture && !withClock) {
             TextView t = new TextView(this);
             t.setText(fallback);
             t.setTextColor(Color.WHITE);
@@ -515,6 +551,11 @@ public class GuardService extends Service {
         overlayKind = kind;
         overlayTest = true;                      // the check loop must not take it away early
         root.requestFocus();
+        if (withClock) {
+            if (!video && !picture) toClock.run();
+            else if (picture) h.postDelayed(toClock, 6_000);
+            else h.postDelayed(toClock, 60_000);                               // a video that never ends
+        }
 
         // when the buttons come
         if (c.okSec < 0) {
@@ -523,7 +564,7 @@ public class GuardService extends Service {
         } else if (c.okSec == 0) showActs.run();
         else h.postDelayed(showActs, c.okSec * 1000L);
         // how long it stays
-        if (clip) h.postDelayed(() -> fin[0].done("auto"), video ? 60_000 : picture ? 6_000 : 3_500);
+        if (clip && !withClock) h.postDelayed(() -> fin[0].done("auto"), video ? 60_000 : picture ? 6_000 : 3_500);
         else if ("secs".equals(c.stay)) h.postDelayed(() -> fin[0].done("auto"), c.secs * 1000L);
         return true;
     }
@@ -678,8 +719,16 @@ public class GuardService extends Service {
             }
         }
         String key = kind == null ? "" : kind + "|" + why;
+        if ("pun".equals(kind)) punSeenAt = now;
         if (!key.equals(stickyKey)) {                                             // a new night / lock / punishment (or it ended)
-            if (overlay != null && Pop.isState(overlayKind)) removeOverlay();
+            boolean punOver = stickyKey != null && stickyKey.startsWith("pun|") && now - punSeenAt < 60_000
+                && (kind == null || "lock".equals(kind));                          // ⏱ the punishment Guard just saw is over (not paused for the night, not long ago)
+            String owner = ownerOf(stickyKey == null ? "" : stickyKey.substring(Math.min(4, stickyKey.length())));
+            if (punOver && overlay != null && "pun".equals(overlayKind) && punClockEnd != null) punClockEnd.run();   // the clock is on screen: the ice cracks there
+            else {
+                if (overlay != null && Pop.isState(overlayKind)) removeOverlay();
+                if (punOver) showPunEnd(cfg, owner);
+            }
             boolean first = stickyKey == null;                                     // Guard's first start: no window for a night that was already running
             stickyKey = key;
             p.edit().putString("stickyKey", key).apply();
@@ -715,6 +764,60 @@ public class GuardService extends Service {
         showSticky(kind, c, why);
     }
 
+    private static String ownerOf(String why) {
+        return why != null && why.toLowerCase().startsWith("mom") ? "Mom" : "Dad";
+    }
+
+    /** ⏱ The punishment just ended and no clock was on screen: a short window, the clock at 0:00:00 cracks, then "punishment: unlocked". */
+    private void showPunEnd(JSONObject cfg, String owner) {
+        Pop c = Pop.of(cfg, "pun");
+        if (!c.on || overlay != null || !Settings.canDrawOverlays(this) || phoneBusy()) return;
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null && !pm.isInteractive()) return;
+        clockLeft = 1;
+        clockOwner = owner;
+        showWin("pun", "pun", null, "🔓", 90, "🔓 " + owner + "'s punishment is over", "", c, false, null, null, "OK", null);
+    }
+
+    /** 💥 the clock reached 0 (or Mom / Dad ended the punishment): the ice cracks, then Mom's / Dad's "punishment: unlocked" video, then the window goes. */
+    private void punFree(FrameLayout root, PunClock pc, Closed fin, String owner) {
+        if (overlay != root || pc.cracking()) return;
+        punAt = 0;                                                                 // count the punishment again at the next check
+        pc.crack(() -> {
+            if (overlay != root) return;
+            root.removeAllViews();
+            File f = new File(getFilesDir(), ("Mom".equals(owner) ? "mom" : "dad") + "_pun_off.mp4");
+            if (f.exists() && f.length() > 0) {
+                VideoView vv = new VideoView(this);
+                root.addView(vv, full());
+                vv.setOnPreparedListener(mp -> {
+                    try {
+                        if (!Pop.of(cfgNow, "pun").sound) mp.setVolume(0f, 0f);
+                    } catch (Exception ignored) {
+                    }
+                });
+                vv.setOnCompletionListener(mp -> h.postDelayed(() -> fin.done("auto"), 1_500));
+                vv.setOnErrorListener((mp, what, extra) -> {
+                    h.postDelayed(() -> fin.done("auto"), 3_000);
+                    return true;
+                });
+                vv.setVideoPath(f.getAbsolutePath());
+                vv.start();
+                h.postDelayed(() -> fin.done("auto"), 30_000);
+            } else h.postDelayed(() -> fin.done("auto"), 5_000);
+            TextView t = new TextView(this);
+            t.setText(f.exists() && f.length() > 0 ? "🔓 Punishment over: you're free!" : "🔓\n\nPunishment over!\n\nYou're free.");
+            t.setTextColor(Color.WHITE);
+            t.setTextSize(f.exists() && f.length() > 0 ? 22 : 34);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(dp(16), dp(12), dp(16), dp(36));
+            if (f.exists() && f.length() > 0) {
+                t.setBackgroundColor(0xB0000000);
+                root.addView(t, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+            } else root.addView(t, full());
+        });
+    }
+
     /** The window's video: 🌙 goodnight.mp4 · 🔒 LOCK ON · ⛔ the punishment's own video (Studio → Punishments), else Mom's / Dad's "punishment: locked". */
     private File stickyMedia(String kind, JSONObject cfg) {
         if ("night".equals(kind)) return new File(getFilesDir(), "goodnight.mp4");
@@ -739,6 +842,7 @@ public class GuardService extends Service {
         final JSONObject cfg = cfgNow;
         bg.execute(() -> {
             final File f = stickyMedia(kind, cfg);                                 // may download (punishment video): not on the main thread
+            final long left = "pun".equals(kind) ? Pun.left(cfg) : 0;              // ⏱ the clock after the video
             h.post(() -> {
                 if (!kind.equals(stickyKind) || !why.equals(stickyWhy) || overlay != null) {
                     stickyDue = true;
@@ -770,6 +874,10 @@ public class GuardService extends Service {
                         });
                     }
                     now = new Button[]{call, eng};
+                }
+                if (pun && left > 0) {
+                    clockLeft = left;
+                    clockOwner = ownerOf(why);
                 }
                 showWin(kind, night ? "goodnight" : kind, f, fb, 30, title, "", c, false, now, null, "OK", how -> {
                     if ("pin".equals(how)) {                                       // Mom / Dad opened it with the PIN: away for 30 min
@@ -889,6 +997,7 @@ public class GuardService extends Service {
         overlay = null;
         overlayTest = false;
         overlayKind = "";
+        punClockEnd = null;
     }
     private void openWordShredder() {
         try {

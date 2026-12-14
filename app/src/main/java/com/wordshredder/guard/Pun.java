@@ -26,6 +26,28 @@ final class Pun {
         return ms;
     }
 
+    /** ⏱ Milliseconds left of the whole run (all its punishments, sleep time not counted), or 0 when none runs. Slow for long runs: not every tick. */
+    static long left(JSONObject cfg) {
+        if (cfg == null) return 0;
+        try {
+            JSONObject run = cfg.optJSONObject("punRun");
+            if (run == null) return 0;
+            JSONArray ids = run.optJSONArray("ids"), puns = cfg.optJSONArray("puns");
+            if (ids == null || puns == null) return 0;
+            long total = 0;
+            for (int i = 0; i < ids.length(); i++)
+                for (int j = 0; j < puns.length(); j++) {
+                    JSONObject p = puns.optJSONObject(j);
+                    if (p != null && ids.optString(i).equals(p.optString("id"))) total += p.optLong("min", 0) * 60_000L;
+                }
+            JSONObject ctl = cfg.optJSONObject("control");
+            JSONObject night = ctl == null ? null : ctl.optJSONObject("night");
+            return Math.max(0, total - awakeMs(run.optLong("from", 0), System.currentTimeMillis(), night));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     /** "Mom's punishment: Argue with mom", or null when no punishment runs. */
     static String why(JSONObject cfg) {
         JSONObject p = current(cfg);
