@@ -24,7 +24,7 @@ import java.util.Set;
 final class Checker {
     private Checker() {}
 
-    static final String VERSION = "3.0";
+    static final String VERSION = "3.1";
     private static final String RAW = "application/vnd.github.raw+json";
 
     static final class Status {
@@ -180,7 +180,7 @@ final class Checker {
         }
     }
 
-    /** Downloads Dad's videos from Studio → Media when they are new or changed: 🚨 alert, 🧊 yeti (blocked app), 🚫 cheat. */
+    /** Downloads Dad's videos from Studio → Media when they are new or changed: 🚨 alert, 🧊 yeti (blocked app), 🚫 cheat, 🌙 ☀️, 🔒 LOCK ON, ⛔ punishment: locked. */
     static void syncVideo(Context c) {
         try {
             String site = Prefs.get(c, "site");
@@ -193,7 +193,12 @@ final class Checker {
                 p.edit().putString("borderFor", bf == null ? "" : bf.toString()).apply();
             } catch (Exception ignored) {
             }
-            for (String key : new String[]{"alert", "yeti", "cheat", "goodnight", "goodmorning", "border"}) {
+            try {   // ⛔ punishment types (Studio → Punishments): their videos for the punishment window
+                org.json.JSONArray pt = media == null ? null : media.optJSONArray("punish");
+                p.edit().putString("punTypes", pt == null ? "[]" : pt.toString()).apply();
+            } catch (Exception ignored) {
+            }
+            for (String key : new String[]{"alert", "yeti", "cheat", "goodnight", "goodmorning", "border", "lock_on", "mom_pun_on", "dad_pun_on"}) {
                 String path = media == null ? "" : media.optString(key, "");
                 File f = new File(c.getFilesDir(), "border".equals(key) ? "border.img" : key + ".mp4");
                 String pk = "alert".equals(key) ? "video" : "video_" + key;

@@ -78,6 +78,12 @@ then install the new `ShredderGuard.apk`, paste the Guard code again and turn th
 - Chrome stays allowed (Word Shredder runs in it), so websites like YouTube in Chrome still open. Block that with Google Family Link if needed.
 - A wipe from the phone's recovery menu (hardware buttons) can't be blocked by any app. After it, the phone asks for his Google account password, and Dad's desk shows Guard as silent.
 
+## New in 3.1 · 🪟 Pop-up settings
+- Every window Guard shows (🌙 night, ☀️ morning, 🔒 lock, ⛔ punishment, 🚨 alert, 🧊 Yeti, 🚫 cheat, 💬 messages) follows Dad's desk → 📱 Phone → 🪟 Pop-ups: how long it stays (video / set time / the whole night or lock / until closed), how it closes (no / OK after N s / PIN), whether it comes back (each time the screen turns on, every N min), loop and sound.
+- New: a **🔒 lock window** while the phone is locked and a **⛔ punishment window** while a punishment runs (videos: Studio → Media → 🔒 LOCK ON, and the punishment's own video). Both are off until you switch them on.
+- Long windows have a **📞 Phone** button (away for 2 min) and step aside for calls and the alarm clock; they let the screen go dark (battery). A message from Mom / Dad comes before them; they come back after it.
+- Updates itself like 2.8+. Nothing to set up again.
+
 ## New in 2.8 · 🔄 Guard updates itself · ⛔ punishments · 📚 5 years of usage
 - **🔄 Self-update (one-time setup, 5 min):**
   1. Make a token: https://github.com/settings/personal-access-tokens/new → name "Guard self-update" → Only select repositories: **wordshredder-data** → Contents: **Read and write** → Generate → copy.

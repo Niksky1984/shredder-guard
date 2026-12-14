@@ -28,6 +28,13 @@ final class Pun {
 
     /** "Mom's punishment: Argue with mom", or null when no punishment runs. */
     static String why(JSONObject cfg) {
+        JSONObject p = current(cfg);
+        return p == null ? null : p.optString("by", "Dad") + "'s punishment: " + p.optString("name", "");
+    }
+
+    /** The punishment that runs now ({id, type, name, owner, min, …} + by = who gave the run), or null. */
+    static JSONObject current(JSONObject cfg) {
+        if (cfg == null) return null;
         try {
             JSONObject run = cfg.optJSONObject("punRun");
             if (run == null) return null;
@@ -42,7 +49,7 @@ final class Pun {
                     JSONObject p = puns.optJSONObject(j);
                     if (p == null || !id.equals(p.optString("id"))) continue;
                     acc += p.optLong("min", 0) * 60_000L;
-                    if (el < acc) return run.optString("owner", "Dad") + "'s punishment: " + p.optString("name", "");
+                    if (el < acc) return new JSONObject(p.toString()).put("by", run.optString("owner", "Dad"));
                 }
             }
         } catch (Exception ignored) {
