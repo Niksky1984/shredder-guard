@@ -133,9 +133,13 @@ final class Pun {
 
     /** The punishment that runs now ({id, type, name, owner, min, …} + by = who gave the run, left = ms left of the run), or null. */
     static JSONObject current(JSONObject cfg) {
+        return current(cfg, System.currentTimeMillis());
+    }
+
+    /** The same at a given time (the build's parity test with Word Shredder: tools/Parity.java). */
+    static JSONObject current(JSONObject cfg, long now) {
         if (cfg == null) return null;
         try {
-            long now = System.currentTimeMillis();
             JSONObject p = running(cfg, now);
             return p != null ? p : sched(cfg, now);
         } catch (Exception ignored) {

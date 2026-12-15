@@ -1,9 +1,14 @@
 name: Build Shredder Guard
 on:
   push:
-  workflow_dispatch:
-concurrency:                     # many files uploaded one by one = many pushes: only the newest build counts
-  group: build
+  workflow_dispatch:             # ⏪ "Run workflow" in the GitHub app: rebuild an older version and send it to his phone (a rollback)
+    inputs:
+      commit:
+        description: 'Rollback: the commit (or tag) of the good old version, e.g. 1128529. Empty = the newest main.'
+        required: false
+        default: ''
+concurrency:                     # many files uploaded one by one = many pushes: only the newest build of each branch counts
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 env:
   DATA_TOKEN: ${{ secrets.DATA_TOKEN }}   # 🔄 self-update: a token that can write to wordshredder-data (Settings → Secrets → Actions)
@@ -12,6 +17,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.commit || github.ref }}
+          fetch-depth: 0
+      - name: Rollback - number it above the version on his phone (Android only installs a higher version)
+        if: github.event.inputs.commit != '' && env.DATA_TOKEN != ''
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          api = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY_OWNER'] + '/wordshredder-data/contents/guard/version.json'
+          h = {'Authorization': 'Bearer ' + os.environ['DATA_TOKEN'], 'Accept': 'application/vnd.github.raw+json'}
+          cur = json.load(urllib.request.urlopen(urllib.request.Request(api, headers=h)))
+          g = open('app/build.gradle').read()
+          name = re.search(r"versionName '([^']+)'", g).group(1)
+          g = re.sub(r'versionCode \d+', f"versionCode {cur['code'] + 1}", g)
+          g = re.sub(r"versionName '[^']+'", f"versionName '{name}-back'", g)
+          open('app/build.gradle', 'w').write(g)
+          print(f"Rollback to {name}: versionCode {cur['code'] + 1} (his phone has {cur['code']})")
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,14 +44,22 @@ jobs:
           gradle-version: '8.7'
       - name: Build the APK
         run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Parity test - Guard must agree with Word Shredder about punishments (else nothing goes to his phone)
+        run: |
+          curl -sSfL -o /tmp/json.jar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+          curl -sSfL -o /tmp/cases.json https://raw.githubusercontent.com/${{ github.repository_owner }}/wordshredder/main/tools/parity-cases.json
+          AJ=$(ls $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)
+          CL=$(dirname $(dirname $(dirname $(dirname $(find app/build/intermediates -path '*debug*' -name Pun.class | head -1)))))
+          mkdir -p /tmp/pt && javac -proc:none -cp /tmp/json.jar:$CL:$AJ -d /tmp/pt tools/Parity.java
+          java -Duser.timezone=UTC -cp /tmp/json.jar:/tmp/pt:$CL:$AJ com.wordshredder.guard.Parity /tmp/cases.json
       - name: Rename
         run: cp app/build/outputs/apk/debug/app-debug.apk ShredderGuard.apk
       - uses: actions/upload-artifact@v4
         with:
           name: ShredderGuard-apk
           path: ShredderGuard.apk
-      - name: Send it to his phone (Guard installs it by itself within an hour)
-        if: env.DATA_TOKEN != ''
+      - name: Send it to his phone (Guard installs it by itself within an hour) - only main or a rollback, never a test branch
+        if: env.DATA_TOKEN != '' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         run: |
           python3 - <<'PY'
           import base64, hashlib, json, os, re, urllib.request
