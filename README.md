@@ -78,6 +78,9 @@ then install the new `ShredderGuard.apk`, paste the Guard code again and turn th
 - Chrome stays allowed (Word Shredder runs in it), so websites like YouTube in Chrome still open. Block that with Google Family Link if needed.
 - A wipe from the phone's recovery menu (hardware buttons) can't be blocked by any app. After it, the phone asks for his Google account password, and Dad's desk shows Guard as silent.
 
+## New in 3.3 · 🎲 Random punishments
+- A punishment Mom / Dad put on **random activation** (Word Shredder 2.5) starts by itself at its secret time: Guard locks the phone, shows the ⛔ punishment window (if it is on) and the live clock, exactly like an activated one. One at a time, after a running punishment.
+
 ## New in 3.2 · ⏱ Live punishment clock
 - The ⛔ punishment window plays the punishment video once, then shows the **live punishment clock** (the same as in Word Shredder 2.4 and the remotes): a 60-minute timer, red = time left, ticking second hand, **PUNISHMENT TIME: h:mm:ss** on the sign.
 - When the time is up (or Mom / Dad ends the punishment) the ice cracks and Mom's / Dad's **🔓 punishment: unlocked** video plays, then the window goes. If the clock wasn't on screen, a short window does this (only when the punishment window is on and the screen is on).
