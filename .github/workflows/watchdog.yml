@@ -1,0 +1,66 @@
+name: Guard watchdog
+# 🛡️ Every 30 min: is Shredder Guard on his phone alive and fully working? Problems → an alert on Mom's / Dad's phones (ntfy,
+# the topic set in Dad's desk → 🔔 Alerts). Each problem alerts once (again after a few hours if it lasts), and "✅ back" when it's fixed.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: watchdog
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+    steps:
+      - name: Check Guard
+        if: env.DATA_TOKEN != ''
+        run: |
+          python3 - <<'PY'
+          import base64, calendar, json, os, time, urllib.request
+          own = os.environ['GITHUB_REPOSITORY_OWNER']
+          api = f'https://api.github.com/repos/{own}/wordshredder-data/'
+          H = {'Authorization': 'Bearer ' + os.environ['DATA_TOKEN'], 'Accept': 'application/vnd.github+json'}
+          def get(path, raw=True):
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(api + path, headers={**H, 'Accept': 'application/vnd.github.raw+json' if raw else H['Accept']}))
+                  return json.load(r)
+              except Exception: return None
+          rules = get('contents/rules.json'); cfg = json.loads(rules['text']) if rules else {}
+          n = cfg.get('notify') or {}
+          if not n.get('on') or not n.get('topic') or (n.get('ev') or {}).get('guard') is False:
+              print('alerts are off'); raise SystemExit(0)
+          g = get('contents/log/guard.json') or {}
+          ver = get('contents/guard/version.json') or {}
+          now = time.time() * 1000
+          age = int((now - g.get('at', 0)) / 60000)
+          probs = {}
+          if age >= 40: probs['silent'] = (f'🛡️ Shredder Guard is silent ({age // 60} h {age % 60} min)' if age >= 60 else f'🛡️ Shredder Guard is silent ({age} min)', 'No report from his phone: it is off, has no internet, or Guard was stopped.', 6)
+          else:
+              if g.get('overlay') is False: probs['overlay'] = ('🛡️ Guard cannot show its windows', '"Display over other apps" is off for Shredder Guard on his phone.', 6)
+              if g.get('usage') is False: probs['usage'] = ('🛡️ Guard cannot see apps', '"Usage access" is off for Shredder Guard: paused apps and usage reports do not work.', 6)
+              if g.get('owner') is False: probs['owner'] = ('🛡️ Guard is not the phone\'s owner', 'Phone control (pausing apps, sleep time) does not work.', 12)
+              if ver.get('name') and g.get('v') and ver['name'] != g['v']:
+                  c = get(f'commits?path=guard/version.json&per_page=1', raw=False) or []
+                  try: since = calendar.timegm(time.strptime(c[0]['commit']['committer']['date'], '%Y-%m-%dT%H:%M:%SZ')) * 1000
+                  except Exception: since = now
+                  if now - since > 3 * 3600000: probs['update'] = (f'🛡️ Guard {ver["name"]} is not installed', f'His phone still has {g["v"]}. {g.get("updNote") or ""} If the new one is broken: GitHub → shredder-guard → Actions → Build Shredder Guard → Run workflow with the commit of a good version.', 12)
+          state = get('contents/log/watchdog.json') or {}
+          send, back = [], []
+          for k, (t, m, hrs) in probs.items():
+              if now - state.get(k, 0) > hrs * 3600000: send.append((t, m)); state[k] = now
+          for k in [k for k in list(state) if k not in probs]:
+              back.append(k); del state[k]
+          def push(title, msg, tags, prio=4):
+              body = json.dumps({'topic': n['topic'], 'title': title, 'message': msg, 'tags': tags, 'priority': prio}).encode()
+              urllib.request.urlopen(urllib.request.Request(n.get('server') or 'https://ntfy.sh', data=body, method='POST', headers={'Content-Type': 'application/json'}))
+          for t, m in send: push(t, m, ['warning']); print('ALERT', t)
+          if back: push('✅ Shredder Guard is fine again', 'Fixed: ' + ', '.join(back) + f'. Last report {age} min ago, Guard {g.get("v", "?")}.', ['white_check_mark'], 3); print('BACK', back)
+          try: sha = json.load(urllib.request.urlopen(urllib.request.Request(api + 'contents/log/watchdog.json', headers=H)))['sha']
+          except Exception: sha = None
+          if send or back or sha is None:
+              body = {'message': 'watchdog', 'content': base64.b64encode(json.dumps(state).encode()).decode()}
+              if sha: body['sha'] = sha
+              urllib.request.urlopen(urllib.request.Request(api + 'contents/log/watchdog.json', data=json.dumps(body).encode(), headers={**H, 'Content-Type': 'application/json'}, method='PUT'))
+          print('age', age, 'min · problems', list(probs) or 'none')
+          PY
