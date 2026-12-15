@@ -78,6 +78,14 @@ then install the new `ShredderGuard.apk`, paste the Guard code again and turn th
 - Chrome stays allowed (Word Shredder runs in it), so websites like YouTube in Chrome still open. Block that with Google Family Link if needed.
 - A wipe from the phone's recovery menu (hardware buttons) can't be blocked by any app. After it, the phone asks for his Google account password, and Dad's desk shows Guard as silent.
 
+## New in 3.4 · ❓ what opens the phone · safer updates
+
+- The lock / sleep / punishment window shows one line under the title: what opens the phone again ("Do your English session…", "It opens by itself in the morning", "Only Mom or Dad can open it").
+- Shorter punishments: when Mom or Dad approve ⚡ earned time off in the remote, the clock just follows the new time.
+- **Safer updates:** only builds of `main` install on his phone (other branches build and test only). To roll back, run the *Build Shredder Guard* workflow by hand with a commit id: it rebuilds that commit with a higher version number so his phone installs it.
+- **Parity test:** every build checks Guard's punishment maths against Word Shredder's (`tools/parity-cases.json` there); a difference stops the build.
+- **Watchdog** (`.github/workflows/watchdog.yml`, every 30 min): alerts Mom and Dad (ntfy, the remote's 🔔 settings) when Guard is silent 40+ min, lacks a permission, or an update hasn't installed in 3 h; "✅ fine again" when it clears.
+
 ## New in 3.3 · 🎲 Random punishments
 - A punishment Mom / Dad put on **random activation** (Word Shredder 2.5) starts by itself at its secret time: Guard locks the phone, shows the ⛔ punishment window (if it is on) and the live clock, exactly like an activated one. One at a time, after a running punishment.
 

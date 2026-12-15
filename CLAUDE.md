@@ -2,8 +2,11 @@
 
 Android app (Java, no Kotlin, minSdk 26) on the son's phone (Redmi, device owner). Enforces Word Shredder rules: pauses apps, sleep time, locks, punishments, full-screen pop-ups (videos), messages from Mom/Dad. Owner: Nikita (Niksky1984).
 
-## ⚠️ Every push to ANY branch builds AND auto-installs on his son's phone
-`.github/workflows/build.yml` builds the APK and uploads it to `wordshredder-data/guard/` (version.json); Guard installs it by itself within an hour. A build failure deploys nothing; a runtime bug DOES reach the phone. So: review carefully, keep changes small, bump the version.
+## ⚠️ Every push to `main` builds AND auto-installs on his son's phone
+`.github/workflows/build.yml` builds every branch, but only `main` (or a manual run) uploads the APK to `wordshredder-data/guard/` (version.json); Guard installs it by itself within an hour. A build failure deploys nothing; a runtime bug DOES reach the phone. So: review carefully, keep changes small, bump the version. Test on a branch first (it builds and runs the parity test, installs nothing).
+- **Rollback:** run the workflow by hand (workflow_dispatch) with input `commit`: it rebuilds that commit with versionCode = installed + 1, name `x.y-back`.
+- **Parity:** the build runs `tools/Parity.java` against `wordshredder/tools/parity-cases.json` (from Word Shredder main): `Pun.current(cfg, now)` must give the pages' answers. A difference fails the build. Change punishment / sleep maths in both repos together.
+- **Watchdog:** `.github/workflows/watchdog.yml` (cron :07/:37) reads `log/guard.json`, `guard/version.json` and rules' `notify`, alerts via ntfy, keeps its state in the data repo `log/watchdog.json`. Use `[skip ci]` for commits that don't change the app.
 
 ## Version (bump both)
 `app/build.gradle` → `versionCode` / `versionName`, and `Checker.VERSION`. README "New in x.y" section.
@@ -15,6 +18,7 @@ Android app (Java, no Kotlin, minSdk 26) on the son's phone (Redmi, device owner
 | Pop.java | Pop-up behaviour per kind from rules `pop.{kind}` — defaults MUST equal `POP_DEF` in wordshredder index/admin/parent |
 | Checker.java | Fetches rules + status, `syncVideo` (downloads Studio media: alert, yeti, cheat, goodnight, goodmorning, border, lock_on, mom/dad_pun_on, punTypes) |
 | Control.java | `lockWhy`, `sleepState`, blocked apps, essential apps |
+| Control.hint | the line under the lock window's title: what opens the phone (same words as `ctlHint` in wordshredder shared.js) |
 | PunClock.java | ⏱ live punishment clock View (frame `clock.img` or res/drawable-nodpi/punclock.webp; geometry = `PCLK_G` in the pages) |
 | Pun.java | Running punishment (`why`, `current`, `left`; 🎲 random-time ones via `sched` = `punSched` in the pages; `awakeMs` is slow for long runs — cache it) |
 | Msg.java | Mom/Dad messages, media download cache (`Msg.media`) |
