@@ -43,6 +43,18 @@ final class Control {
     }
 
     /** Why the phone is locked right now, or null when it is free. Same rules as Dad's desk shows. */
+    /** ❓ one line under the lock window's title: what opens the phone again (the same words as "My phone" in Word Shredder). */
+    static String hint(String kind, String why) {
+        if (why == null) why = "";
+        if ("night".equals(kind) || "Sleep time".equals(why)) return "It opens by itself in the morning. Calls and the alarm still work.";
+        if ("pun".equals(kind)) return "It ends by itself when the clock runs out.";
+        if ("English first".equals(why)) return "Do your English session in Word Shredder: the phone opens as soon as it counts.";
+        if ("No game time left".equals(why)) return "Every English session that counts earns more game time.";
+        if (why.contains(" until ")) return "It opens by itself at that time. Only Mom or Dad can open it sooner.";
+        if (why.contains("locked")) return "Only Mom or Dad can open it.";
+        return "";
+    }
+
     static String lockWhy(Checker.Status s) {
         if (s == null || s.cfg == null) return null;
         String pun = Pun.why(s.cfg);                                                         // ⛔ a punishment beats free time and every unlock

@@ -879,7 +879,7 @@ public class GuardService extends Service {
                     clockLeft = left;
                     clockOwner = ownerOf(why);
                 }
-                showWin(kind, night ? "goodnight" : kind, f, fb, 30, title, "", c, false, now, null, "OK", how -> {
+                showWin(kind, night ? "goodnight" : kind, f, fb, 30, title, clip ? "" : Control.hint(kind, why), c, false, now, null, "OK", how -> {
                     if ("pin".equals(how)) {                                       // Mom / Dad opened it with the PIN: away for 30 min
                         stickyHideUntil = System.currentTimeMillis() + 30 * 60_000L;
                         stickyDue = true;
