@@ -1,0 +1,32 @@
+name: Penalty robot
+# 🤖 Every 30 min: after midnight (his time) it counts yesterday's missed sessions and adds today's penalties to the rules
+# (wordshredder tools/robot.js: Easy / Middle / Hard at random, secret start times in his free time, never in school / training / tutor time).
+# Switched on and set on Dad's desk → 📱 Phone → ⛔ Penalties. Needs the secrets DATA_TOKEN (as the watchdog) and ROBOT_KEY (made on Dad's desk).
+# Guard itself needs nothing new: a punishment with a start time begins by itself on his phone.
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: robot
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+      ROBOT_KEY: ${{ secrets.ROBOT_KEY }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Get Word Shredder (shared.js, tools/robot.js)
+        if: env.DATA_TOKEN != '' && env.ROBOT_KEY != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/wordshredder
+          ref: main
+      - uses: actions/setup-node@v4
+        if: env.DATA_TOKEN != '' && env.ROBOT_KEY != ''
+        with:
+          node-version: 20
+      - name: Penalties
+        if: env.DATA_TOKEN != '' && env.ROBOT_KEY != ''
+        run: node tools/robot.js

@@ -6,6 +6,7 @@ Android app (Java, no Kotlin, minSdk 26) on the son's phone (Redmi, device owner
 `.github/workflows/build.yml` builds every branch, but only `main` (or a manual run) uploads the APK to `wordshredder-data/guard/` (version.json); Guard installs it by itself within an hour. A build failure deploys nothing; a runtime bug DOES reach the phone. So: review carefully, keep changes small, bump the version. Test on a branch first (it builds and runs the parity test, installs nothing).
 - **Rollback:** run the workflow by hand (workflow_dispatch) with input `commit`: it rebuilds that commit with versionCode = installed + 1, name `x.y-back`.
 - **Parity:** the build runs `tools/Parity.java` against `wordshredder/tools/parity-cases.json` (from Word Shredder main): `Pun.current(cfg, now)` must give the pages' answers. A difference fails the build. Change punishment / sleep maths in both repos together.
+- **Penalty robot:** `.github/workflows/robot.yml` (cron :17/:47) checks out wordshredder main and runs its `tools/robot.js`: after his midnight it adds the next day's penalties for missed sessions to rules.json, signed with the robot key (secret `ROBOT_KEY`, made on Dad's desk). The app needs nothing for it (punishments with `due` start by themselves). Use `[skip ci]` for changes to it.
 - **Watchdog:** `.github/workflows/watchdog.yml` (cron :07/:37) reads `log/guard.json`, `guard/version.json` and rules' `notify`, alerts via ntfy, keeps its state in the data repo `log/watchdog.json`. Use `[skip ci]` for commits that don't change the app.
 
 ## Version (bump both)
