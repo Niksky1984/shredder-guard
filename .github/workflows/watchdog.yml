@@ -45,6 +45,14 @@ jobs:
                   try: since = calendar.timegm(time.strptime(c[0]['commit']['committer']['date'], '%Y-%m-%dT%H:%M:%SZ')) * 1000
                   except Exception: since = now
                   if now - since > 3 * 3600000: probs['update'] = (f'🛡️ Guard {ver["name"]} is not installed', f'His phone still has {g["v"]}. {g.get("updNote") or ""} If the new one is broken: GitHub → shredder-guard → Actions → Build Shredder Guard → Run workflow with the commit of a good version.', 12)
+          # 🤖 the penalty robot: by 01:30 his time, yesterday's penalties must be given (else "inevitable" quietly stops)
+          pen = cfg.get('pen') or {}
+          if pen.get('on'):
+              st = get('contents/log/state.json') or {}
+              off = int(st.get('tz') or 0) * 60
+              loc, yd = time.gmtime(time.time() - off), time.strftime('%Y-%m-%d', time.gmtime(time.time() - off - 86400))
+              if loc.tm_hour * 60 + loc.tm_min >= 90 and yd >= (pen.get('from') or '') and yd not in (cfg.get('penDone') or {}):
+                  probs['robot'] = (f'🤖 No penalties given for {yd}', 'The penalty robot did not do yesterday. GitHub → shredder-guard → Actions → Penalty robot: is it red? Is the ROBOT_KEY secret saved (Dad\'s desk → ⛔ Penalties)?', 12)
           state = get('contents/log/watchdog.json') or {}
           send, back = [], []
           for k, (t, m, hrs) in probs.items():
