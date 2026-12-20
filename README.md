@@ -78,6 +78,10 @@ then install the new `ShredderGuard.apk`, paste the Guard code again and turn th
 - Chrome stays allowed (Word Shredder runs in it), so websites like YouTube in Chrome still open. Block that with Google Family Link if needed.
 - A wipe from the phone's recovery menu (hardware buttons) can't be blocked by any app. After it, the phone asks for his Google account password, and Dad's desk shows Guard as silent.
 
+## New in 3.5 · ⏰ Last-chance warning on time
+- When penalties for missed sessions are on, Guard itself shows "⏰ Last chance: 16:30–17:30 session" N minutes before an open session closes (Dad's desk → ⛔ Penalties → Last-chance warning). Before, the penalty robot sent it, but GitHub runs the robot only every few hours, so it was usually too late.
+- Once per slot per day; not when the session is done or running, the day is excused, or the robot already warned. The robot stops warning while Guard 3.5+ reports.
+
 ## New in 3.4 · ❓ what opens the phone · safer updates
 
 - The lock / sleep / punishment window shows one line under the title: what opens the phone again ("Do your English session…", "It opens by itself in the morning", "Only Mom or Dad can open it").

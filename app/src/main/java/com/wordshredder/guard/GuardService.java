@@ -270,7 +270,9 @@ public class GuardService extends Service {
                     why = nw;
                     p.edit().putString("lockWhy", why).apply();
                     h.post(() -> decide(s, canDraw));
-                    final JSONObject m = canDraw ? Msg.next(this, s.cfg) : null;      // 💬 a new message from Mom / Dad (it beats the night / lock window)
+                    JSONObject m0 = canDraw ? Msg.next(this, s.cfg) : null;           // 💬 a new message from Mom / Dad (it beats the night / lock window)
+                    if (m0 == null && canDraw) m0 = Msg.warn(this, s);                // ⏰ last chance before a session closes (made here, on time)
+                    final JSONObject m = m0;
                     if (m != null) {
                         final File mf = Msg.media(this, m);
                         h.post(() -> showMsg(m, mf));
@@ -660,8 +662,10 @@ public class GuardService extends Service {
         }
         String kind = m.optString("kind", "msg");
         String ic = "gift".equals(kind) ? "🎁" : "no".equals(kind) ? "❌" : "lock".equals(kind) ? "🔒" : "unlock".equals(kind) ? "🔓" : "💬";
-        if (showWin("msg", "msg", media, ic, 90, m.optString("title", "💬 Message"), m.optString("text", ""), c, false, null, null, "OK", null))
-            Msg.seen(this, m);
+        if (showWin("msg", "msg", media, ic, 90, m.optString("title", "💬 Message"), m.optString("text", ""), c, false, null, null, "OK", null)) {
+            if (m.optBoolean("local", false)) Msg.warned(this, m);              // a ⏰ warning Guard made itself: msgSeen stays
+            else Msg.seen(this, m);
+        }
     }
 
     /* ---------- 🌙 🔒 ⛔ the night / lock / punishment window ---------- */

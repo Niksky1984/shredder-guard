@@ -31,6 +31,47 @@ final class Msg {
         return null;
     }
 
+    /** ⏰ Last chance (penalties for missed sessions): N minutes before an open session closes, Guard itself warns him.
+        Same rule as penWarn in wordshredder shared.js; done here because GitHub's robot runs only every few hours.
+        Not when: penalties off, warn 0, before pen.from, day excused, a session is running, the slot is done, or the robot already warned (cfg.penWarned). */
+    static JSONObject warn(Context c, Checker.Status s) {
+        try {
+            JSONObject cfg = s.cfg, pen = cfg == null ? null : cfg.optJSONObject("pen");
+            if (pen == null || !pen.optBoolean("on", false) || s.excused || s.running) return null;
+            int warn = pen.optInt("warn", 40);
+            String today = Checker.today(), from = pen.optString("from", "");
+            if (warn <= 0 || (!from.isEmpty() && today.compareTo(from) < 0)) return null;
+            JSONArray slots = cfg.optJSONArray("slots");
+            if (slots == null) return null;
+            JSONObject pw = cfg.optJSONObject("penWarned");
+            JSONArray robot = pw == null ? null : pw.optJSONArray(today);
+            SharedPreferences p = Prefs.p(c);
+            String mine = p.getString("penWarnedLocal", "");                     // "2026-12-20:0,2"
+            for (int i = 0; i < slots.length(); i++) {
+                JSONObject sl = slots.optJSONObject(i);
+                if (sl == null || s.done.contains(i)) continue;
+                int fm = Checker.hm(sl.optString("from", "00:00")), to = Checker.hm(sl.optString("to", "23:59")), left = to - s.minute;
+                if (s.minute < fm || left <= 0 || left > warn) continue;
+                boolean already = false;
+                for (int k = 0; robot != null && k < robot.length(); k++) if (robot.optInt(k, -1) == i) already = true;
+                if (already || (mine.startsWith(today + ":") && ("," + mine.substring(today.length() + 1) + ",").contains("," + i + ","))) continue;
+                JSONObject m = new JSONObject();
+                m.put("kind", "msg").put("local", true).put("day", today).put("slot", i).put("by", pen.optString("owner", "Dad"))
+                 .put("title", "\u23f0 Last chance: " + sl.optString("from") + "\u2013" + sl.optString("to") + " session")
+                 .put("text", "It closes at " + sl.optString("to") + " and it is not done yet. Miss it = a penalty tomorrow. Open Word Shredder now!");
+                return m;
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    /** The ⏰ warning was on screen: not again for this slot today. */
+    static void warned(Context c, JSONObject m) {
+        SharedPreferences p = Prefs.p(c);
+        String day = m.optString("day"), mine = p.getString("penWarnedLocal", "");
+        p.edit().putString("penWarnedLocal", (mine.startsWith(day + ":") ? mine + "," : day + ":") + m.optInt("slot")).apply();
+    }
+
     static void seen(Context c, JSONObject m) {
         SharedPreferences p = Prefs.p(c);
         p.edit().putLong("msgSeen", Math.max(p.getLong("msgSeen", 0), m.optLong("at", 0))).apply();
