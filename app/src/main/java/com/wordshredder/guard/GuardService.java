@@ -662,7 +662,17 @@ public class GuardService extends Service {
         }
         String kind = m.optString("kind", "msg");
         String ic = "gift".equals(kind) ? "🎁" : "no".equals(kind) ? "❌" : "lock".equals(kind) ? "🔒" : "unlock".equals(kind) ? "🔓" : "💬";
-        if (showWin("msg", "msg", media, ic, 90, m.optString("title", "💬 Message"), m.optString("text", ""), c, false, null, null, "OK", null)) {
+        Button[] go = null;
+        if (m.optBoolean("local", false)) {                                     // ⏰ last chance: straight into Word Shredder
+            Button b = button("▶  Do my session now", 0xFFE9A85A, 0xFF3A2208);
+            b.setOnClickListener(v -> {
+                Msg.warned(this, m);
+                removeOverlay();
+                openWordShredder();
+            });
+            go = new Button[]{b};
+        }
+        if (showWin("msg", "msg", media, m.optBoolean("local", false) ? "⏰" : ic, 90, m.optString("title", "💬 Message"), m.optString("text", ""), c, false, null, go, "OK", null)) {
             if (m.optBoolean("local", false)) Msg.warned(this, m);              // a ⏰ warning Guard made itself: msgSeen stays
             else Msg.seen(this, m);
         }
