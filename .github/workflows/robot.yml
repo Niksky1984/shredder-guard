@@ -19,11 +19,11 @@ jobs:
     steps:
       - name: Get Word Shredder (shared.js, tools/robot.js)
         if: env.DATA_TOKEN != '' && env.ROBOT_KEY != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ github.repository_owner }}/wordshredder
           ref: main
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: env.DATA_TOKEN != '' && env.ROBOT_KEY != ''
         with:
           node-version: 20

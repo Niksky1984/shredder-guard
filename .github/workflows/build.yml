@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.inputs.commit || github.ref }}
           fetch-depth: 0
@@ -35,11 +35,11 @@ jobs:
           open('app/build.gradle', 'w').write(g)
           print(f"Rollback to {name}: versionCode {cur['code'] + 1} (his phone has {cur['code']})")
           PY
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.7'
       - name: Build the APK
@@ -54,7 +54,7 @@ jobs:
           java -Duser.timezone=UTC -cp /tmp/json.jar:/tmp/pt:$CL:$AJ com.wordshredder.guard.Parity /tmp/cases.json
       - name: Rename
         run: cp app/build/outputs/apk/debug/app-debug.apk ShredderGuard.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: ShredderGuard-apk
           path: ShredderGuard.apk
