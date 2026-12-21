@@ -78,6 +78,9 @@ then install the new `ShredderGuard.apk`, paste the Guard code again and turn th
 - Chrome stays allowed (Word Shredder runs in it), so websites like YouTube in Chrome still open. Block that with Google Family Link if needed.
 - A wipe from the phone's recovery menu (hardware buttons) can't be blocked by any app. After it, the phone asks for his Google account password, and Dad's desk shows Guard as silent.
 
+## New in 3.7 · 🗂 whole sessions
+- With Dad's 🗂 session plan on (Word Shredder 2.16), a session counts only when the words drill **and** its tasks (verbs, reading, speaking, logic) are done in its time window. Word Shredder logs a `slot` marker then; Guard's alerts, "English first" lock and ⏰ last-chance warning wait for that marker instead of the words drill alone.
+
 ## New in 3.6 · ▶ straight to the session
 - The ⏰ last-chance pop-up has a **▶ Do my session now** button that opens Word Shredder.
 

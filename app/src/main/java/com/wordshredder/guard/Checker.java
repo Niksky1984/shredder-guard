@@ -24,7 +24,7 @@ import java.util.Set;
 final class Checker {
     private Checker() {}
 
-    static final String VERSION = "3.6";
+    static final String VERSION = "3.7";
     private static final String RAW = "application/vnd.github.raw+json";
 
     static final class Status {
@@ -113,11 +113,15 @@ final class Checker {
         s.excused = excused;
         s.running = liveUntil > System.currentTimeMillis();
 
+        // 🗂 session plan (Word Shredder 2.16, shared.js planOn): from plan.from a session counts only when all its tasks are done; Word Shredder then logs {kind: "slot", slot}
+        JSONObject plan = cfg.optJSONObject("plan");
+        String planFrom = plan == null ? "" : plan.optString("from", "");
+        boolean planOn = plan != null && plan.optBoolean("on", false) && (planFrom.isEmpty() || today.compareTo(planFrom) >= 0);
         Set<Integer> done = new HashSet<>();
         for (int i = 0; i < log.length(); i++) {
             JSONObject r = log.optJSONObject(i);
             if (r == null) continue;
-            if (today.equals(r.optString("day")) && r.optBoolean("ok", false) && !r.has("kind") && r.optInt("slot", -1) >= 0) done.add(r.optInt("slot"));
+            if (today.equals(r.optString("day")) && r.optBoolean("ok", false) && r.optInt("slot", -1) >= 0 && (planOn ? "slot".equals(r.optString("kind", "")) : !r.has("kind"))) done.add(r.optInt("slot"));
             String kind = r.optString("kind", "");
             if (today.equals(r.optString("day")) && r.optBoolean("ok", false) && !r.optBoolean("quit", false) && !"exam".equals(kind) && !"spot".equals(kind))
                 s.englishMin += (int) Math.min(60, Math.round((r.optLong("end", 0) - r.optLong("start", 0)) / 60000.0));
